@@ -1,0 +1,235 @@
+'use strict';
+// Mella Hirusina on Genesis 8 geometry, with independent hair and clothes.
+const REAL_PARTS = { ready: false, loading: false, upper: null, feet: null, parts: new Map(), morphs: [], sourceLook: null, faceReady:false, faceLoading:null, prepare:[] };
+const modelTiming={};
+const yieldModel=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function readCheckedBinary(url,bytes,sha256,onProgress){
+  const response=await fetch(url);if(!response.ok)throw new Error('资源读取失败：'+url+' ('+response.status+')');
+  const data=new Uint8Array(bytes),reader=response.body.getReader();let offset=0;
+  while(true){const {value,done}=await reader.read();if(done)break;
+    if(offset+value.length>bytes){await reader.cancel();throw new Error('资源长度不匹配：'+url);}
+    data.set(value,offset);offset+=value.length;onProgress?.(offset);
+  }
+  if(offset!==bytes)throw new Error('资源长度不匹配：'+url);
+  const digest=await crypto.subtle.digest('SHA-256',data);
+  if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!==sha256)throw new Error('资源版本不匹配：'+url);
+  return data.buffer;
+}
+const portraitQuality = matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop';
+const portraitUniforms = { outfit: { value: 0 }, upperWear: { value: 0 }, hairTint: { value: new THREE.Color(.10, .065, .05) } };
+
+function realPartGeometry(part, binary, name) {
+  const geometry = new THREE.BufferGeometry();
+  for (const [key, size] of [['position',3],['normal',3],['uv',2]]) {
+    const {offset,length}=part[key];
+    geometry.setAttribute(key,new THREE.BufferAttribute(new Float32Array(binary,offset,length).slice(),size));
+  }
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(binary,part.index.offset,part.index.length).slice(),1));
+  const p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(name==='boots'){
+      const side=x<0?-1:1,u=geometry.attributes.uv.getX(i),q=legPoint(u,y*1.23/torsoHeight,side);
+      x=q.x+Math.sin((u-.5)*TAU)*.018;z=q.z+Math.cos((u-.5)*TAU)*.018;y=q.y;
+    }
+    p.setXYZ(i,x,y,z);
+  }
+  if(['boots','straps'].includes(name))geometry.computeVertexNormals();
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const morphs={};
+  for(const [key,fields] of Object.entries(part.morphs))morphs[key]=Object.fromEntries(Object.entries(fields).map(([field,s])=>[field,new Float32Array(binary,s.offset,s.length)]));
+  geometry.userData.portrait={rest:p.array.slice(),normals:geometry.attributes.normal.array.slice(),morphs};
+  return geometry;
+}
+
+function portraitMaterial(role,textures){
+  if (['skin','eye','iris','pupil','cornea','teeth','eyebrow','eyelash','hair','scalp'].includes(role)) {
+    const source = REAL_PARTS.sourceLook.materials[role];
+    const map = source.colorMap ? textures.get(role + '-color') : null;
+    if (map) { map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; }
+    const material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color().fromArray(source.color), map,
+      roughness: role === 'skin' ? 1 : source.roughness,
+      roughnessMap: role === 'skin' ? textures.get('skin-roughness') : null, metalness: source.metalness,
+      ior: source.ior, transmission: source.transmission,
+      opacity: source.opacity, transparent: source.opacity < 1, depthWrite: source.opacity === 1,
+      side: ['eyebrow','eyelash','hair'].includes(role) ? THREE.DoubleSide : THREE.FrontSide,
+      alphaToCoverage: !!source.alphaMap
+    });
+    material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, shapeUniforms);
+      let shape = SHAPE_GLSL;
+      if (role === 'skin') shape = shape
+        .replace('vec3 q=p;', 'float chest=sBell(p.y,5.38,.42)*(1.-smoothstep(.60,.85,abs(p.x)))*smoothstep(.02,.25,p.z);vec3 q=p;')
+        .replace('q.y=p.y*max(.35,sHeight);', 'q.y=(p.y-(sSag-.35)*.10*chest)*max(.35,sHeight);')
+        .replace('q.z=p.z+(p.z-zc)*s+(p.z-lz)*ls;', 'q.z=p.z+(p.z-zc)*s+(p.z-lz)*ls+(sBust-1.)*.25*chest;');
+      shader.vertexShader = shape + shader.vertexShader
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=shapeNormal(position,normal);')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=shapeBody(position);');
+      if (source.alphaMap) {
+        shader.uniforms.sourceAlpha = { value: textures.get(role + '-alpha') };
+        shader.vertexShader = 'varying vec2 sourceUv;\n' + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nsourceUv=uv;');
+        shader.fragmentShader = 'uniform sampler2D sourceAlpha;varying vec2 sourceUv;\n' + shader.fragmentShader
+          .replace('#include <alphatest_fragment>', `float sourceOpacity=texture2D(sourceAlpha,sourceUv).a;
+float edgeWidth=clamp(fwidth(sourceOpacity),1./255.,.12);
+diffuseColor.a=smoothstep(.23-edgeWidth,.23+edgeWidth,sourceOpacity);
+if(diffuseColor.a<=0.)discard;`);
+      }
+    };
+    material.customProgramCacheKey = () => 'mella-surface-' + role;
+    return material;
+  }
+  const fragments={
+    tongue:`C=vec3(.45,.20,.19)*(.55+.35*max(dot(N,L),0.));`,
+    bodice:`if(upperWear>.5){
+      float front=smoothstep(.05,.32,vRest.z);
+      float cup=exp(-pow((abs(vRest.x)-.34)/.29,2.));
+      float top=mix(5.10,5.24+.29*cup,front);
+      float bottom=mix(4.88,4.77+.10*(1.-cup),front);
+      if(upperWear>1.5&&upperWear<2.5){top=mix(5.10,5.43-.045*cos(vRest.x*7.),front);bottom=4.81;}
+      if(abs(vRest.x)>.78&&vRest.y>5.1)discard;
+      if(vRest.y<bottom||vRest.y>top)discard;
+      float edge=1.-smoothstep(.012,.035,min(vRest.y-bottom,top-vRest.y));
+      vec3 dye;
+      if(upperWear<1.5){
+        float flower=texture2D(laceMap,vec2(atan(vRest.x,vRest.z)/tau*12.,vRest.y*7.)).g;
+        dye=mix(vec3(.045,.031,.051),vec3(.26,.17,.25),smoothstep(.12,.8,flower));
+        dye=mix(dye,vec3(.12,.065,.11),edge);
+      }else if(upperWear<2.5){
+        float fold=sin(vRest.y*96.+sin(vRest.x*9.)*1.5)*.018;
+        dye=vec3(.65,.43,.39)+fold;
+        dye=mix(dye,vec3(.43,.26,.25),edge*.5);
+      }else{
+        vec2 p=vec2((abs(vRest.x)-.34)/.17,(vRest.y-5.16)/.16);
+        float bear=1.-smoothstep(.73,.78,length(p));
+        bear=max(bear,1.-smoothstep(.27,.32,length(vec2(abs(p.x)-.55,p.y-.58))));
+        dye=mix(vec3(.80,.73,.65),vec3(.46,.30,.21),bear*front);
+        float eyes=1.-smoothstep(.055,.078,length(vec2(abs(p.x)-.25,p.y-.12)));
+        float nose=1.-smoothstep(.075,.095,length(vec2(p.x,p.y+.18)));
+        dye=mix(dye,vec3(.10,.065,.06),max(eyes,nose)*front);
+        dye=mix(dye,vec3(.44,.30,.27),edge);
+      }
+      C=dye*(.65+.35*max(dot(N,L),0.))+.018*pow(max(dot(N,H),0.),24.);
+    }else{
+      if(vRest.y<4.12)discard;float neckline=5.46+.08*exp(-pow((abs(vRest.x)-.33)/.32,2.));
+      if(outfit<.5)neckline-=.32*smoothstep(.48,.70,abs(vRest.x));
+      if(outfit<.5&&vRest.y>neckline)discard;
+      if(outfit<.5&&abs(vRest.x)>.78-.14*smoothstep(5.08,5.50,vRest.y))discard;
+      if(outfit>.5&&outfit<1.5&&(vRest.y<4.90||vRest.y>5.72-.10*exp(-vRest.x*vRest.x/.08)))discard;
+      if(outfit>3.5&&vRest.y>5.18+.23*exp(-pow((abs(vRest.x)-.33)/.26,2.)))discard;
+      vec3 a=texture2D(colorMap,vUv*2.4).rgb;N=detailNormal(N,texture2D(normalMap,vUv*2.4).xyz*2.-1.,outfit<.5?.18:(outfit>1.5?.12:.65));
+      if(outfit>.5&&outfit<1.5)a=vec3(.19,.18,.21);
+      float lace=step(1.5,outfit)*(1.-step(3.5,outfit));
+      if(lace>.5){
+        if(vRest.y>5.76-.16*exp(-vRest.x*vRest.x/.10))discard;
+        float pattern=texture2D(laceMap,vec2(atan(vRest.x,vRest.z)/tau*9.,vRest.y*4.2)).g;
+        a=mix(vec3(.075,.061,.080),vec3(.24,.20,.25),smoothstep(.12,.78,pattern));
+      }else if(outfit>3.5)a=vec3(.055,.042,.064);
+      C=a*(.62+.38*max(dot(N,L),0.)+.12*max(dot(N,normalize(vec3(.72,.3,-.55))),0.));
+      if(outfit<.5){
+        float seam=1.-smoothstep(.008,.020,min(neckline-vRest.y,vRest.y-4.12));
+        C*=1.-seam*.12;
+      }
+      C+=vec3(outfit<.5?.025:mix(.09,.018,lace))*pow(max(dot(N,H),0.),outfit<.5?28.:50.);}`, 
+    sheer:`vec3 a=texture2D(colorMap,vUv*2.).rgb;C=a*(.68+.3*max(dot(N,L),0.));opacity=.10+.30*smoothstep(.86,.96,a.r);`,
+    silver:`float spec=pow(max(dot(N,H),0.),90.),rim=pow(1.-max(dot(N,V),0.),3.);C=vec3(.65,.68,.74)*(.4+.5*max(dot(N,L),0.))+spec*.8+rim*.25;`,
+    pearl:`C=vec3(.87,.84,.81)*(.62+.32*max(dot(N,L),0.))+pow(max(dot(N,H),0.),60.)*.35;`,
+    boots:`C=vec3(.035,.029,.040)*(.55+.45*max(dot(N,L),0.))+vec3(.075)*pow(max(dot(N,H),0.),38.);`
+  };
+  const material=new THREE.ShaderMaterial({
+    vertexShader:vertexShader.replace('varying vec2 vUv;','varying vec3 vRest;varying vec2 vUv;').replace('vLocal=position;','vRest=position;vLocal=position;'),
+    uniforms:{colorMap:{value:textures.get(role+'-color')||textures.get('skin-color')},normalMap:{value:textures.get(role+'-normal')||textures.get('skin-normal')},laceMap:{value:wardrobe.stockings[3].map},...portraitUniforms,inspectionLight,edgeTexture:{value:edgeTexture}},
+    fragmentShader:common+`varying vec3 vRest;uniform sampler2D colorMap,normalMap,laceMap;uniform vec3 hairTint;uniform float outfit,upperWear;
+      vec3 detailNormal(vec3 N,vec3 d,float strength){
+        vec3 p1=dFdx(vPoint),p2=dFdy(vPoint);vec2 t1=dFdx(vUv),t2=dFdy(vUv);
+        vec3 T=cross(p2,N)*t1.x+cross(N,p1)*t2.x,B=cross(p2,N)*t1.y+cross(N,p1)*t2.y;
+        float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1.e-12));d.xy*=strength;return normalize(mat3(T*k,B*k,N)*d);
+      }
+      void main(){vec3 N=normalize(vNormal);if(!gl_FrontFacing)N=-N;
+        vec3 L=keyLight(),V=sightLine(),H=normalize(L+V),C=vec3(0.);float opacity=1.;
+        ${fragments[role]}
+        gl_FragColor=vec4(C,opacity);
+      }`,
+    side:['eyebrow','eyelash','hair','sheer','boots','silver'].includes(role)?THREE.DoubleSide:THREE.FrontSide,
+    transparent:['cornea','sheer'].includes(role),depthWrite:!['cornea','sheer'].includes(role)
+  });
+  injectShape(material);
+  if(['skin','bodice','sheer','silver'].includes(role))material.vertexShader=material.vertexShader
+    .replace('vec3 q=p;','float chest=sBell(p.y,5.38,.42)*(1.-smoothstep(.60,.85,abs(p.x)))*smoothstep(.02,.25,p.z);vec3 q=p;')
+    .replace('q.y=p.y*max(.35,sHeight);','q.y=(p.y-(sSag-.35)*.10*chest)*max(.35,sHeight);')
+    .replace('q.z=p.z+(p.z-zc)*s+(p.z-lz)*ls;','q.z=p.z+(p.z-zc)*s+(p.z-lz)*ls+(sBust-1.)*.25*chest;');
+  return material;
+}
+
+async function attachRealParts(){
+  if(REAL_PARTS.ready||REAL_PARTS.loading)return;
+  REAL_PARTS.loading=true;body.visible=false;modelTiming.start=performance.now();
+  const status=document.createElement('div');status.className='model-status';status.style.top=portraitQuality==='mobile'?'158px':'116px';status.dataset.asset='model';status.setAttribute('role','status');status.textContent='读取模型…';stage.appendChild(status);
+  const loadedTextures=[],staged=[],materials=new Map();
+  try{
+    const read=async filename=>{const r=await fetch('./assets/mella/'+filename);if(!r.ok)throw new Error('人物资源读取失败：'+filename);return r.json();};
+    const [data,sourceLook]=await Promise.all([read('portrait-stream.json'),read('default-look.json')]);
+    const binaryRequest=readCheckedBinary('./assets/mella/'+data.baseFile,data.baseBytes,data.baseSha256);
+    REAL_PARTS.stream=data;
+    const textures=new Map(),byAddress=new Map();
+    REAL_PARTS.sourceLook=sourceLook;
+    const requests=data.materials.flatMap(m=>['color','normal'].filter(k=>m[k+'Map']).map(k=>[m.name+'-'+k,(portraitQuality==='mobile'?'mobile-':'')+m[k+'Map']]));
+    for (const [role, source] of Object.entries(sourceLook.materials)) if (source.alphaMap) requests.push([role + '-alpha', source.alphaMap]);
+    requests.push(['skin-roughness',(portraitQuality==='mobile'?'mobile-':'')+'skin-roughness.png']);
+    requests.push(['hair-color','hair-color.png'],['scalp-color','hair-color.png'],['bodice-color','embroidery-color.png'],['bodice-normal','embroidery-normal.png'],['sheer-color','embroidery-color.png']);
+    status.textContent='加载贴图…';
+    const textureRequests=requests.map(async([key,filename])=>{
+      if(!byAddress.has(filename))byAddress.set(filename,new THREE.TextureLoader().loadAsync('./assets/mella/'+filename).then(t=>{
+        loadedTextures.push(t);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+        t.colorSpace=THREE.NoColorSpace;t.anisotropy=Math.min(portraitQuality==='mobile'?2:8,renderer.capabilities.getMaxAnisotropy());return t;
+      }));
+      textures.set(key,await byAddress.get(filename));
+    });
+    const results=await Promise.allSettled([binaryRequest,read('fit-sections.json?v=evaluated-legs-20261130'),...textureRequests,loadHairstyles(),...textileRequests.map(load=>load())]);
+    const failure=results.find(x=>x.status==='rejected');if(failure)throw failure.reason;
+    const binary=results[0].value,sections=results[1].value;modelTiming.resources=performance.now();
+    const geometryStart=performance.now();
+    for(const [name,part] of Object.entries(data.parts)){
+      const role=name==='pupil'?'pupil':part.material;
+      if(!materials.has(role))materials.set(role,portraitMaterial(role,textures));
+      const mesh=new THREE.Mesh(realPartGeometry(part,binary,name),materials.get(role));mesh.name='portrait-'+name;staged.push([name,mesh]);
+      if(['cornea','sleeves'].includes(name))mesh.renderOrder=4;
+      await yieldModel();
+    }
+    for(const [name,mesh] of staged){body.add(mesh);REAL_PARTS.parts.set(name,mesh);if(Object.keys(data.faceParts[name]).length)REAL_PARTS.morphs.push(mesh);}
+    REAL_PARTS.upper=REAL_PARTS.parts.get('upper');REAL_PARTS.feet=REAL_PARTS.parts.get('feet');
+    modelTiming.geometry=performance.now()-geometryStart;
+    status.textContent='贴合衣物…';await yieldModel();
+    const fitStart=performance.now();await fitMellaClothes(sections);modelTiming.fit=performance.now()-fitStart;
+    REAL_PARTS.ready=true;
+    status.textContent='准备交互…';
+    const prepareStart=performance.now();
+    modelTiming.prepareSteps=[];
+    for(const mesh of [...syntheticHeadParts,...syntheticFootParts,...syntheticArmParts])mesh.visible=false;
+    upperTorso.visible=upperBody.visible=yoke.visible=pelvicSaddle.visible=anusMesh.visible=false;
+    for(const leg of legs)leg.skin.visible=false;
+    for(const prepare of REAL_PARTS.prepare){
+      await yieldModel();const start=performance.now();await prepare();modelTiming.prepareSteps.push({name:prepare.name||'garment-controls',ms:performance.now()-start});
+    }
+    modelTiming.prepare=performance.now()-prepareStart;
+    const readyStart=performance.now();window.dispatchEvent(new Event('woman-ready'));restoreLoadingView();applyView(viewMode);modelTiming.readyHooks=performance.now()-readyStart;
+    status.textContent='准备画面…';
+    // All default material hooks are installed before the first compile/render.
+    const compileStart=performance.now(),warm=new THREE.Group();body.visible=true;
+    scene.traverseVisible(mesh=>{if(mesh.isMesh)warm.add(new THREE.Mesh(mesh.geometry,mesh.material));});
+    body.visible=false;
+    await renderer.compileAsync(warm,camera,scene);modelTiming.compile=performance.now()-compileStart;
+    body.visible=true;
+    canvas.style.visibility='visible';
+    await new Promise(resolve=>requestAnimationFrame(()=>{renderer.render(scene,camera);modelTiming.firstFrame=performance.now();resolve();}));
+    status.remove();requestAnimationFrame(()=>{modelTiming.interactive=performance.now();});
+  }catch(error){
+    body.visible=false;canvas.style.visibility='hidden';
+    for(const [,mesh] of staged){body.remove(mesh);mesh.geometry.dispose();}
+    for(const m of materials.values())m.dispose();for(const t of loadedTextures)t.dispose();
+    REAL_PARTS.parts.clear();REAL_PARTS.morphs.length=0;REAL_PARTS.ready=false;
+    status.setAttribute('role','alert');status.textContent='人物模型加载失败。';
+    const retry=document.createElement('button');retry.type='button';retry.textContent='重试';retry.addEventListener('click',()=>{status.remove();attachRealParts();},{once:true});status.style.pointerEvents='auto';status.appendChild(retry);console.error('人物模型加载失败',error);
+  }finally{REAL_PARTS.loading=false;if(REAL_PARTS.ready&&faceRequested)loadFaceMorphs();}
+}
+window.addEventListener('extensions-ready',attachRealParts,{once:true});

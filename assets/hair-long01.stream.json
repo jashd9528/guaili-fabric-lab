@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "file": "hair-long01.9569f559442c1e7c.bin",
+  "bytes": 1998336,
+  "sha256": "9569f559442c1e7c51c96014cd1f10ff2d710652bbd7e6c95475832981201324",
+  "fields": {
+    "position": {
+      "offset": 0,
+      "length": 113400
+    },
+    "normal": {
+      "offset": 453600,
+      "length": 113400
+    },
+    "uv": {
+      "offset": 907200,
+      "length": 75600
+    },
+    "index": {
+      "offset": 1209600,
+      "length": 197184
+    }
+  }
+}

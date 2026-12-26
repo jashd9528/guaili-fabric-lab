@@ -1,0 +1,382 @@
+'use strict';
+// Water owns its buffers. Garment colour, cut masks and pose attributes stay with their owners.
+const WaterEffects=(()=>{
+ const mobile=matchMedia('(max-width:700px)').matches,MAX_AIR=mobile?400:1200,MAX_DROPS=mobile?48:128,N=128;
+ const records=new Map(),stored=new Map(),listeners=[],touches=new Map();
+ const group=new THREE.Group();group.name='studio-water';group.userData.excludeReflection=true;scene.add(group);
+ const floorY=Environment.floorY,bounds=Environment.bounds,width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z;
+ const field=new Float32Array(N*N),velocity=new Float32Array(N*N),ripple=new Float32Array(N*N),pixels=new Uint8Array(N*N*4),activeCells=new Set();
+ const fieldTexture=new THREE.DataTexture(pixels,N,N,THREE.RGBAFormat);fieldTexture.minFilter=fieldTexture.magFilter=THREE.LinearFilter;
+ const reflection=Environment.getReflection(),waterLight={value:new THREE.Color(.94,.82,.65)};
+ const puddleMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
+  waterField:{value:fieldTexture},reflectionMap:{value:reflection.texture},reflectionMatrix:{value:reflection.matrix},waterLight,texel:{value:1/N}},
+  vertexShader:`varying vec2 waterUv;varying vec4 waterMirror;varying vec3 waterWorld;uniform mat4 reflectionMatrix;
+   void main(){waterUv=uv;vec4 w=modelMatrix*vec4(position,1.);waterWorld=w.xyz;waterMirror=reflectionMatrix*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform sampler2D waterField,reflectionMap;uniform vec3 waterLight;uniform float texel;varying vec2 waterUv;varying vec4 waterMirror;varying vec3 waterWorld;
+   void main(){vec4 f=texture2D(waterField,waterUv);float coverage=smoothstep(.012,.18,f.r);if(coverage<.005)discard;
+    vec2 gradient=vec2(texture2D(waterField,waterUv+vec2(texel,0.)).r-texture2D(waterField,waterUv-vec2(texel,0.)).r,
+     texture2D(waterField,waterUv+vec2(0.,texel)).r-texture2D(waterField,waterUv-vec2(0.,texel)).r);
+    vec2 uv=waterMirror.xy/waterMirror.w+gradient*.012+(f.g-.5)*vec2(.003,-.003);
+    vec3 reflected=texture2D(reflectionMap,clamp(uv,.001,.999)).rgb;vec3 V=normalize(cameraPosition-waterWorld);
+    float fresnel=.08+.76*pow(1.-abs(V.y),4.);vec3 tint=waterLight*vec3(.095,.12,.13);
+    gl_FragColor=vec4(mix(tint,reflected,.35+.65*fresnel),coverage*(.24+.68*fresnel));}`});
+ const puddle=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),puddleMaterial);puddle.rotation.x=-Math.PI/2;
+ puddle.position.set((bounds.min.x+bounds.max.x)/2,floorY+.014,(bounds.min.z+bounds.max.z)/2);puddle.renderOrder=3;group.add(puddle);
+ const beadGeometry=new THREE.SphereGeometry(1,6,4),beadMaterial=new THREE.MeshPhysicalMaterial({color:0xc7e8ed,roughness:.075,metalness:.12,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.78,depthWrite:false});
+ const airMesh=new THREE.InstancedMesh(beadGeometry,beadMaterial,MAX_AIR),dropMesh=new THREE.InstancedMesh(beadGeometry,beadMaterial,MAX_DROPS);
+ for(const mesh of [airMesh,dropMesh]){mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=4;group.add(mesh);}
+ const air=new Float32Array(MAX_AIR*10),airTargets=new Array(MAX_AIR).fill(null),drops=[],pendingDrops=[];
+ const dummy=new THREE.Object3D(),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gravity=new THREE.Vector3(0,-9.81,0),up=new THREE.Vector3(0,1,0);
+ let cursor=0,rng=0x6d2b79f5,tool='none',gesture=null,priorHaptics=true,emission=0,simulationTime=0,fieldTime=0,disposed=false,statusTime=0;
+ const random=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return (rng>>>0)/4294967296;};
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ function on(target,type,fn,options){target.addEventListener(type,fn,options);listeners.push([target,type,fn,options]);}
+ function meshStyle(mesh){
+  if(mesh.userData.waterDetached)return mesh.userData.waterDetached;
+  const owner=textileOwners.get(mesh),character=CHARACTER.id;
+  if(owner?.channel==='upper')return character+':upper:'+upperTextileStyle();
+  if(owner?.channel==='color')return character+':stockings:'+fabric.color;
+  if(owner?.channel==='skirt')return character+':skirt:'+fabric.skirt;
+  if(mesh===REAL_PARTS.upper||mesh===REAL_PARTS.feet)return character+':skin';
+  if(mesh===REAL_PARTS.parts.get('source-dress'))return character+':native:'+STYLING.outfit;
+  return character+':'+(mesh.name||'cloth')+':'+(LOOK.lowerWear||STYLING.outfit);
+ }
+ function geometryId(mesh,ordinal){
+  const g=mesh.geometry,p=g.attributes.position,index=g.index;let hash=2166136261;
+  for(let i=0;i<Math.min(p.count,64);i++){const k=Math.floor(i*(p.count-1)/Math.max(1,Math.min(p.count,64)-1));hash=Math.imul(hash^Math.round(p.getX(k)*10000),16777619);hash=Math.imul(hash^Math.round(p.getY(k)*10000),16777619);hash=Math.imul(hash^Math.round(p.getZ(k)*10000),16777619);}
+  return (mesh.name||'surface')+':'+ordinal+':'+p.count+':'+(index?.count||p.count)+':'+(hash>>>0).toString(16);
+ }
+ function topology(g){
+  const count=g.attributes.position.count,index=g.index,faceCount=(index?index.count:count)/3,faces=new Uint32Array(faceCount*3),adj=Array.from({length:count},()=>new Set()),neighbors=new Int32Array(faceCount*3).fill(-1),edges=new Map();
+  for(let f=0;f<faceCount;f++){
+   const ids=[0,1,2].map(k=>index?index.getX(f*3+k):f*3+k);faces.set(ids,f*3);
+   for(let k=0;k<3;k++){
+    const a=ids[(k+1)%3],b=ids[(k+2)%3];adj[a].add(b);adj[b].add(a);
+    const key=Math.min(a,b)+':'+Math.max(a,b),other=edges.get(key);
+    if(other){neighbors[f*3+k]=other[0];neighbors[other[0]*3+other[1]]=f;}else edges.set(key,[f,k]);
+   }
+  }
+  return {faces,neighbors,adj:adj.map(s=>Uint32Array.from(s))};
+ }
+ function injectMaterial(record){
+  const m=record.mesh.material;
+  if(m.userData.waterInstalled)return;
+  const vertexHeader='attribute vec2 waterWet;varying vec2 vWaterWet;varying vec3 vWaterPoint,vWaterNormal;\n';
+  const fragmentHeader='varying vec2 vWaterWet;varying vec3 vWaterPoint,vWaterNormal;uniform vec3 waterLight;\n';
+  const fragmentFinish=`\n// STUDIO_WATER_FRAGMENT
+   float waterS=clamp(vWaterWet.x,0.,1.),waterF=clamp(vWaterWet.y,0.,1.);
+   vec3 waterN=normalize(vWaterNormal),waterV=normalize(cameraPosition-vWaterPoint),waterH=normalize(waterV+normalize(vec3(-.6,.85,.7)));
+   float waterSpec=pow(max(dot(waterN,waterH),0.),85.)*waterF;
+   gl_FragColor.rgb*=1.-.32*waterS;gl_FragColor.rgb+=waterLight*(waterSpec*.72+pow(1.-abs(dot(waterN,waterV)),5.)*waterF*.09);\n`;
+  record.materialOriginal={compile:m.onBeforeCompile,key:m.customProgramCacheKey,vertex:m.vertexShader,fragment:m.fragmentShader,clearcoat:m.clearcoat};
+  if(m.isShaderMaterial){
+   if(!m.vertexShader.includes('attribute vec2 waterWet'))m.vertexShader=vertexHeader+m.vertexShader.replace('void main(){','void main(){vWaterWet=waterWet;').replace(/}\s*$/,'vWaterPoint=vPoint;vWaterNormal=vNormal;\n}');
+   if(!m.fragmentShader.includes('STUDIO_WATER_FRAGMENT'))m.fragmentShader=fragmentHeader+m.fragmentShader.replace(/}\s*$/,fragmentFinish+'}');
+   m.uniforms.waterLight=waterLight;
+  }else if(m.isMeshPhysicalMaterial||m.isMeshStandardMaterial){
+   const compile=m.onBeforeCompile,key=m.customProgramCacheKey;
+   m.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);shader.uniforms.waterLight=waterLight;
+    shader.vertexShader=vertexHeader+shader.vertexShader.replace('void main() {','void main() {vWaterWet=waterWet;').replace(/}\s*$/,'vWaterPoint=(modelMatrix*vec4(transformed,1.)).xyz;vWaterNormal=mat3(modelMatrix)*objectNormal;\n}');
+    shader.fragmentShader=fragmentHeader+shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.09,clamp(vWaterWet.y,0.,1.)*.88);').replace('#include <opaque_fragment>','#include <opaque_fragment>'+fragmentFinish);
+   };
+   m.customProgramCacheKey=()=>key.call(m)+'-water-v1';
+  }
+  m.userData.waterInstalled=true;m.needsUpdate=true;
+ }
+ function bind(mesh,id,detached=false){
+  if(records.has(mesh)&&records.get(mesh).geometry===mesh.geometry)return records.get(mesh);
+  const g=mesh.geometry,wet=new Float32Array(g.attributes.position.count*2),graph=topology(g),record={mesh,geometry:g,id,style:meshStyle(mesh),wet,active:new Set(),...graph,detached,proxy:null,pending:new Float32Array(wet.length),disposed:false};
+  g.setAttribute('waterWet',new THREE.BufferAttribute(wet,2).setUsage(THREE.DynamicDrawUsage));records.set(mesh,record);injectMaterial(record);
+  const previous=stored.get(record.style+'|'+id);if(previous?.length===wet.length){wet.set(previous);for(let i=0;i<wet.length;i+=2)if(wet[i]+wet[i+1]>.0001)record.active.add(i/2);}
+  record.onDispose=()=>{stored.set(record.style+'|'+id,wet.slice());record.disposed=true;records.delete(mesh);if(record.proxy){record.proxy.geometry.dispose();record.proxy.material.dispose();}for(let i=drops.length-1;i>=0;i--)if(drops[i].record===record)drops.splice(i,1);};
+  g.addEventListener('dispose',record.onDispose);return record;
+ }
+ function collect(){
+  if(disposed||!REAL_PARTS.upper)return;
+  const meshes=[...new Set([...feedbackMeshes,...lowerGussetStockings.values(),REAL_PARTS.upper,REAL_PARTS.feet].filter(m=>m?.geometry&&m.material))],ordinals=new Map();
+  for(const mesh of meshes){const name=mesh.name||'surface',ordinal=ordinals.get(name)||0;ordinals.set(name,ordinal+1);bind(mesh,geometryId(mesh,ordinal));}
+  for(let i=pendingDrops.length-1;i>=0;i--){const d=pendingDrops[i],r=[...records.values()].find(r=>d.key.endsWith('|'+r.id));if(r&&d.face<r.faces.length/3){drops.push({...d,record:r});pendingDrops.splice(i,1);}}
+ }
+ function syncStyles(){
+  for(const r of records.values()){
+   const style=meshStyle(r.mesh);if(style===r.style)continue;
+   stored.set(r.style+'|'+r.id,r.wet.slice());r.style=style;r.wet.fill(0);r.active.clear();
+   const next=stored.get(style+'|'+r.id);if(next?.length===r.wet.length)r.wet.set(next);
+   for(let i=0;i<r.wet.length;i+=2)if(r.wet[i]+r.wet[i+1]>.0001)r.active.add(i/2);
+   r.geometry.attributes.waterWet.needsUpdate=true;
+  }
+ }
+ function visible(r){for(let p=r.mesh;p;p=p.parent)if(!p.visible)return false;return r.mesh.material.visible!==false&&!r.disposed;}
+ function point(r,index){
+  const mesh=r.mesh,a=r.geometry.attributes;let p;
+  if(r.detached)p=new THREE.Vector3().fromBufferAttribute(a.position,index);
+  else if(POSE.id&&a.posePosition&&poseEnabled.value)p=posedClothPoint(mesh,index);
+  else if(mesh===REAL_PARTS.upper||mesh===REAL_PARTS.feet)p=bodyShapePoint(mesh,index);
+  else p=clothPoint(mesh,new THREE.Vector3().fromBufferAttribute(a.position,index),index);
+  return p.applyMatrix4(mesh.matrixWorld);
+ }
+ function triangle(r,f){return [0,1,2].map(k=>point(r,r.faces[f*3+k]));}
+ function anchor(r,f,bary){const t=triangle(r,f);return {point:t[0].clone().multiplyScalar(bary[0]).addScaledVector(t[1],bary[1]).addScaledVector(t[2],bary[2]),normal:new THREE.Triangle(...t).getNormal(new THREE.Vector3()),triangle:t};}
+ function intact(r,f,bary){
+  const mesh=r.mesh,g=r.geometry,a=g.attributes,source=a.garmentRest||a.damageRest||a.position,rest=new THREE.Vector3(),uv=new THREE.Vector2();
+  for(let k=0;k<3;k++){const i=r.faces[f*3+k];rest.addScaledVector(new THREE.Vector3().fromBufferAttribute(source,i),bary[k]);if(a.uv)uv.addScaledVector(new THREE.Vector2().fromBufferAttribute(a.uv,i),bary[k]);}
+  if(!r.detached&&openRearGap(mesh,rest))return false;
+  if(mesh===REAL_PARTS.parts.get('bodice')){const b=upperFabric.style?upperWearBounds(rest,upperFabric.style):[4.12,5.6];if(rest.y<b[0]||rest.y>b[1])return false;}
+  if(mesh===REAL_PARTS.stockingFeet&&rest.y>.02)return false;
+  const owner=textileOwners.get(mesh)||r.sourceOwner;if(!owner)return true;
+  const chart=owner.channel==='upper'?new THREE.Vector2(Math.atan2(rest.x,rest.z)/TAU+.5,(rest.y-4)/2.4):uv;
+  const u=((chart.x%1)+1)%1,v=((chart.y%1)+1)%1;
+  return owner.pen.getImageData(Math.floor(u*owner.mask.width),Math.min(owner.mask.height-1,Math.floor((1-v)*owner.mask.height)),1,1).data[0]>=31;
+ }
+ function makeProxy(r){
+  if(!r.proxy){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(r.geometry.attributes.position.count*3),3));g.setIndex(new THREE.BufferAttribute(r.faces,1));if(r.geometry.attributes.uv)g.setAttribute('uv',r.geometry.attributes.uv);r.proxy=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));}
+  const p=r.proxy.geometry.attributes.position;for(let i=0;i<p.count;i++){const v=point(r,i);p.setXYZ(i,v.x,v.y,v.z);}r.proxy.geometry.computeBoundingSphere();return r.proxy;
+ }
+ function setRay(event){const rect=canvas.getBoundingClientRect();ndc.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);ray.setFromCamera(ndc,camera);}
+ function pick(event){
+  if(!REAL_PARTS.ready||POSE.busy)return null;
+  scene.updateMatrixWorld(true);setRay(event);
+  // Existing picker is authoritative for visible cloth and its shader cut mask.
+  const cloth=pickCloth(event);let best=null;
+  if(cloth){const r=records.get(cloth.mesh);if(r){
+   const existing=POSE.id?posedClothProxy.get(cloth.mesh):clothProxies.find(p=>p.userData.garment===cloth.mesh),proxy=existing||makeProxy(r);
+   for(const hit of ray.intersectObject(proxy)){const local=hit.point.clone();if(existing)local.applyMatrix4(proxy.matrixWorld.clone().invert());const p=proxy.geometry.attributes.position,f=hit.face,bary=THREE.Triangle.getBarycoord(local,...[f.a,f.b,f.c].map(i=>new THREE.Vector3().fromBufferAttribute(p,i)),new THREE.Vector3()).toArray();
+    if(intact(r,hit.faceIndex,bary)){best={record:r,face:hit.faceIndex,bary,point:hit.point,normal:cloth.normal.clone().transformDirection(body.matrixWorld),distance:hit.distance};break;}
+   }
+  }}
+  // Skin behind a cut is a separate recipient; intact cloth always wins its depth test.
+  for(const r of records.values())if((r.mesh===REAL_PARTS.upper||r.detached)&&visible(r)){
+   const existing=r.mesh===REAL_PARTS.upper?(POSE.id?posedClothProxy.get(r.mesh):clothSkin):null,proxy=existing||makeProxy(r);for(const hit of ray.intersectObject(proxy)){
+    if(best&&hit.distance>=best.distance-.006)break;
+    const f=hit.face,p=proxy.geometry.attributes.position,local=hit.point.clone();if(existing)local.applyMatrix4(proxy.matrixWorld.clone().invert());
+    const bary=THREE.Triangle.getBarycoord(local,...[f.a,f.b,f.c].map(i=>new THREE.Vector3().fromBufferAttribute(p,i)),new THREE.Vector3()).toArray();
+    if(r.mesh===REAL_PARTS.upper){
+     if(existing&&!visibleSkinHit(hit))continue;
+    }
+    if(!intact(r,hit.faceIndex,bary))continue;
+    best={record:r,face:hit.faceIndex,bary,point:hit.point,normal:hit.face.normal.clone().transformDirection(proxy.matrixWorld),distance:hit.distance};break;
+   }
+  }
+  if(best)return best;
+  const floor=ray.ray.intersectPlane(new THREE.Plane(up,-floorY),new THREE.Vector3());
+  if(floor&&floor.x>bounds.min.x&&floor.x<bounds.max.x&&floor.z>bounds.min.z&&floor.z<bounds.max.z)return {point:floor,normal:up.clone(),floor:true};
+  return null;
+ }
+ function wetPatch(r,face,bary,amount,radius){
+  const a=r.geometry.attributes.garmentRest||r.geometry.attributes.position,ids=[0,1,2].map(k=>r.faces[face*3+k]),center=new THREE.Vector3();
+  for(let k=0;k<3;k++)center.addScaledVector(new THREE.Vector3().fromBufferAttribute(a,ids[k]),bary[k]);
+  const queue=ids.slice(),seen=new Set(queue);let n=0;
+  while(n<queue.length&&n<600){const i=queue[n++],p=new THREE.Vector3().fromBufferAttribute(a,i),distance=p.distanceTo(center);if(distance>radius)continue;
+   const weight=Math.pow(1-distance/radius,1.5),k=i*2;
+   if(amount>0){r.wet[k]=clamp(r.wet[k]+amount*weight*.6,0,1);r.wet[k+1]=clamp(r.wet[k+1]+amount*weight,0,1);}else{r.wet[k]=Math.max(0,r.wet[k]+amount*weight*.65);r.wet[k+1]=Math.max(0,r.wet[k+1]+amount*weight);}
+   r.active.add(i);for(const neighbor of r.adj[i])if(!seen.has(neighbor)){seen.add(neighbor);queue.push(neighbor);}
+  }
+  r.geometry.attributes.waterWet.needsUpdate=true;
+ }
+ function addDrop(r,face,bary,amount=.06){
+  if(drops.length+pendingDrops.length>=MAX_DROPS||!intact(r,face,bary))return;
+  drops.push({record:r,key:r.style+'|'+r.id,face,bary:bary.slice(),volume:amount,speed:.05+random()*.04,age:0});
+ }
+ function spawn(position,velocityValue,size=.018,life=3,target=null){
+  let i=cursor;for(let n=0;n<MAX_AIR;n++){i=(cursor+n)%MAX_AIR;if(air[i*10+6]<=0)break;}
+  cursor=(i+1)%MAX_AIR;const k=i*10;position.toArray(air,k);velocityValue.toArray(air,k+3);air[k+6]=life;air[k+7]=size;air[k+8]=0;air[k+9]=target?.time||0;airTargets[i]=target;
+ }
+ function floorIndex(x,z){const ix=Math.floor((x-bounds.min.x)/width*N),iz=Math.floor((bounds.max.z-z)/depth*N);return ix>=0&&ix<N&&iz>=0&&iz<N?iz*N+ix:-1;}
+ function floorWater(position,amount,radius=.17){
+  const center=floorIndex(position.x,position.z);if(center<0)return;
+  const cx=center%N,cz=Math.floor(center/N),rx=Math.ceil(radius/width*N),rz=Math.ceil(radius/depth*N);
+  for(let dz=-rz;dz<=rz;dz++)for(let dx=-rx;dx<=rx;dx++){
+   const x=cx+dx,z=cz+dz;if(x<0||x>=N||z<0||z>=N)continue;
+   const d=Math.hypot(dx*width/N,dz*depth/N);if(d>radius)continue;
+   const index=z*N+x;field[index]=clamp(field[index]+amount*(1-d/radius),0,3);velocity[index]+=amount*.8;activeCells.add(index);
+  }
+ }
+ function emit(hit,mist){
+  const direction=camera.getWorldDirection(new THREE.Vector3()),spread=mist?.18:.025,t=.13+random()*.055;
+  const target=hit.point.clone().add(new THREE.Vector3((random()-.5)*spread,(random()-.5)*spread,(random()-.5)*spread));
+  const start=hit.point.clone().addScaledVector(direction,-.85).add(new THREE.Vector3(.12,-.12,0));
+  start.add(new THREE.Vector3((random()-.5)*.025,(random()-.5)*.025,(random()-.5)*.025));
+  const v=target.clone().sub(start).addScaledVector(gravity,-.5*t*t).divideScalar(t),amount=mist?.025:.075;
+  spawn(start,v,mist?.006+random()*.005:.012+random()*.01,2.5,{record:hit.record,key:hit.record?hit.record.style+'|'+hit.record.id:null,face:hit.face,bary:hit.bary?.slice(),floor:hit.floor,point:target.toArray(),time:t,amount,mist});
+ }
+ function splash(position,normal,amount){
+  for(let j=0;j<3;j++){const v=new THREE.Vector3((random()-.5)*1.1,random()*1.1+.25,(random()-.5)*1.1).addScaledVector(normal,.35);spawn(position.clone().addScaledVector(normal,.02),v,.008+random()*.006,.7);}
+  if(position.y<floorY+.08)floorWater(position,amount,.20);
+ }
+ function updateAir(dt){
+  let count=0;
+  for(let i=0;i<MAX_AIR;i++){
+   const k=i*10;if(air[k+6]<=0)continue;const oldY=air[k+1];air[k+6]-=dt;air[k+8]+=dt;
+   air[k]+=air[k+3]*dt;air[k+1]+=air[k+4]*dt-4.905*dt*dt;air[k+2]+=air[k+5]*dt;air[k+4]-=9.81*dt;
+   const target=airTargets[i];
+   if(target&&air[k+8]>=air[k+9]){
+    airTargets[i]=null;
+    if(target.record&&!target.record.disposed&&target.key===target.record.style+'|'+target.record.id&&visible(target.record)&&intact(target.record,target.face,target.bary)){
+     const a=anchor(target.record,target.face,target.bary),position=new THREE.Vector3().fromArray(air,k);
+     if(position.distanceTo(a.point)<.35){wetPatch(target.record,target.face,target.bary,target.amount,target.mist?.24:.15);if(random()<.18)addDrop(target.record,target.face,target.bary,.035+target.amount*.35);if(!target.mist&&random()<.18)splash(a.point,a.normal,target.amount*.2);air[k+6]=0;continue;}
+    }
+   }
+   if(air[k+1]<=floorY+.015&&oldY>floorY){const p=new THREE.Vector3(air[k],floorY+.016,air[k+2]);floorWater(p,air[k+7]*2.5,.15+air[k+7]*4);if(random()<.06)splash(p,up,.005);air[k+6]=0;continue;}
+   if(air[k+6]<=0||air[k]<bounds.min.x||air[k]>bounds.max.x||air[k+2]<bounds.min.z||air[k+2]>bounds.max.z){air[k+6]=0;airTargets[i]=null;continue;}
+   dummy.position.fromArray(air,k);dummy.quaternion.setFromUnitVectors(up,new THREE.Vector3(air[k+3],air[k+4],air[k+5]).normalize());dummy.scale.set(air[k+7],air[k+7]*(1+Math.min(3,Math.hypot(air[k+3],air[k+4],air[k+5])*.22)),air[k+7]);dummy.updateMatrix();airMesh.setMatrixAt(count++,dummy.matrix);
+  }
+  airMesh.count=count;airMesh.instanceMatrix.needsUpdate=true;
+ }
+ function advanceDrops(dt){
+  let count=0;
+  for(let i=drops.length-1;i>=0;i--){
+   const d=drops[i],r=d.record;if(r.disposed){drops.splice(i,1);continue;}
+   if(d.key!==r.style+'|'+r.id||!visible(r))continue;
+   d.age+=dt;d.volume-=dt*.0016;let a=anchor(r,d.face,d.bary),leave=!intact(r,d.face,d.bary);
+   const tangent=gravity.clone().addScaledVector(a.normal,-gravity.dot(a.normal));d.speed=Math.min(.34,d.speed+tangent.length()*dt*.07);
+   if(!leave&&tangent.lengthSq()>.0001&&dt>0){
+    const next=a.point.clone().addScaledVector(tangent.normalize(),d.speed*dt),bary=THREE.Triangle.getBarycoord(next,...a.triangle,new THREE.Vector3());
+    for(let crossing=0;crossing<5;crossing++){
+     let edge=0;if(bary.y<bary.x)edge=1;if(bary.z<bary.getComponent(edge))edge=2;
+     if(bary.getComponent(edge)>=-.00001){d.bary=bary.toArray();break;}
+     const neighbor=r.neighbors[d.face*3+edge];if(neighbor<0){leave=true;break;}
+     d.face=neighbor;a=anchor(r,d.face,[1/3,1/3,1/3]);THREE.Triangle.getBarycoord(next,...a.triangle,bary);
+     if(crossing===4){bary.clampScalar(0,1);bary.divideScalar(bary.x+bary.y+bary.z||1);d.bary=bary.toArray();}
+    }
+    a=anchor(r,d.face,d.bary);for(let j=0;j<3;j++){const vertex=r.faces[d.face*3+j];r.wet[vertex*2]=Math.min(1,r.wet[vertex*2]+dt*.04);r.wet[vertex*2+1]=Math.min(1,r.wet[vertex*2+1]+dt*.08);r.active.add(vertex);}r.geometry.attributes.waterWet.needsUpdate=true;
+   }
+   if(dt>0&&(leave||d.volume<=.003)){if(leave)spawn(a.point.clone().addScaledVector(a.normal,.016),tangent.clone().multiplyScalar(d.speed).addScaledVector(a.normal,.05),Math.cbrt(d.volume)*.055,3);drops.splice(i,1);continue;}
+   const radius=Math.cbrt(d.volume)*.06;dummy.position.copy(a.point).addScaledVector(a.normal,radius*.7);dummy.quaternion.setFromUnitVectors(up,a.normal);dummy.scale.set(radius,radius*.55,radius*(1+d.speed*2));dummy.updateMatrix();dropMesh.setMatrixAt(count++,dummy.matrix);
+  }
+  dropMesh.count=count;dropMesh.instanceMatrix.needsUpdate=true;
+ }
+ function diffuseWet(dt){
+  for(const r of records.values()){
+   if(!r.active.size)continue;const dirty=new Set(r.active),wet=r.wet,delta=r.pending;delta.fill(0);
+   for(const i of r.active){
+    const k=i*2;delta[k]-=Math.min(wet[k],dt*.0015);delta[k+1]-=Math.min(wet[k+1],dt*.008);
+    const neighbors=r.adj[i],rate=dt*.32/Math.max(1,neighbors.length);
+    for(const j of neighbors){if(j<i&&r.active.has(j))continue;const transfer=(wet[k]-wet[j*2])*rate;delta[k]-=transfer;delta[j*2]+=transfer;dirty.add(j);}
+    const absorb=Math.min(wet[k+1],(1-wet[k])*dt*.06);delta[k]+=absorb;delta[k+1]-=absorb;
+   }
+   for(const i of dirty){const k=i*2;wet[k]=clamp(wet[k]+delta[k],0,1);wet[k+1]=clamp(wet[k+1]+delta[k+1],0,1);if(wet[k]+wet[k+1]>.0002)r.active.add(i);else{wet[k]=wet[k+1]=0;r.active.delete(i);}}
+   r.geometry.attributes.waterWet.needsUpdate=true;
+  }
+ }
+ function updateField(dt){
+  const cells=new Set(activeCells),changes=new Map(),velocities=new Map();
+  for(const i of cells){
+   const x=i%N,z=Math.floor(i/N),neighbors=[];if(x>0)neighbors.push(i-1);if(x<N-1)neighbors.push(i+1);if(z>0)neighbors.push(i-N);if(z<N-1)neighbors.push(i+N);
+   let lap=0;changes.set(i,(changes.get(i)||0)-Math.min(field[i],dt*.0018));
+   for(const j of neighbors){lap+=ripple[j]-ripple[i];if(j<i&&cells.has(j))continue;const flow=(field[i]-field[j])*Math.min(.1,dt*.34);changes.set(i,(changes.get(i)||0)-flow);changes.set(j,(changes.get(j)||0)+flow);}
+   velocities.set(i,(velocity[i]+lap*dt*13)*Math.exp(-dt*2.8));
+  }
+  for(const [i,change] of changes){field[i]=clamp(field[i]+change,0,3);velocity[i]=velocities.get(i)||0;ripple[i]=clamp(ripple[i]+velocity[i]*dt,-1,1);
+   if(field[i]>.0004||Math.abs(velocity[i])>.0005||Math.abs(ripple[i])>.0005)activeCells.add(i);else{activeCells.delete(i);field[i]=velocity[i]=ripple[i]=0;}
+   const k=i*4;pixels[k]=Math.min(255,field[i]*210);pixels[k+1]=clamp(Math.round(128+ripple[i]*110),0,255);pixels[k+2]=0;pixels[k+3]=255;
+  }
+  if(changes.size)fieldTexture.needsUpdate=true;
+ }
+ function stopGesture(){
+  if(!gesture)return;const id=gesture.id;gesture=null;emission=0;
+  if(id>=0&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);canvas.style.cursor=tool==='none'?'grab':'crosshair';
+ }
+ function setTool(value){
+  if(!['none','pour','mist','dry','wipe'].includes(value))throw new Error('Unknown water tool');
+  stopGesture();if(tool==='none'&&value!=='none'){priorHaptics=HAPTICS.enabled;endHaptic(true);release();releaseUpperWear(true);releaseHipInteraction(true);HAPTICS.enabled=false;}
+  if(tool!=='none'&&value==='none')HAPTICS.enabled=priorHaptics;
+  tool=value;canvas.style.cursor=value==='none'?'grab':'crosshair';
+  for(const button of panel.querySelectorAll('[data-water-tool]'))button.setAttribute('aria-pressed',String(button.dataset.waterTool===value));
+  panel.querySelector('#waterHint').textContent=value==='none'?'选择水工具后，在人物或地面按住并拖动。':({pour:'按住持续泼水；拖动调整落点。',mist:'按住喷出细雾，缓慢增加局部湿度。',dry:'按住吹干表面和地面的水分。',wipe:'拖动擦去局部水膜与水滴。'}[value])+' 右键、Alt / Shift 或双指可旋转；Esc 返回衣料操作。';
+ }
+ const tab=document.createElement('button');tab.type='button';tab.id='look-tab-water';tab.dataset.tab='water';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.setAttribute('aria-controls','look-pane-water');tab.textContent='水效果';lookPanel.querySelector('.look-tabs').appendChild(tab);
+ const panel=document.createElement('div');panel.id='look-pane-water';panel.className='look-pane water-panel';panel.dataset.pane='water';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);
+ panel.innerHTML=`<p class="water-eyebrow">SURFACE / WATER</p><div class="water-tools" role="group" aria-label="水效果工具"><button type="button" data-water-tool="pour" aria-pressed="false">泼水</button><button type="button" data-water-tool="mist" aria-pressed="false">喷雾</button><button type="button" data-water-tool="dry" aria-pressed="false">吹干</button><button type="button" data-water-tool="wipe" aria-pressed="false">擦水</button><button type="button" data-water-tool="none" aria-pressed="true">衣料操作</button></div><p id="waterHint" class="water-hint">选择水工具后，在人物或地面按住并拖动。</p><div class="water-actions"><button type="button" id="waterPause" aria-pressed="false">暂停模拟</button><button type="button" id="waterSlow" aria-pressed="false">慢动作 0.25×</button></div><button type="button" id="waterClear" class="water-clear">清除全部水分</button><p class="water-hint">湿度随衣物款式保存。清水不会修复破口，也不会复位衣物。</p><output id="waterRead" aria-live="off">水滴 0 · 积水 0</output>`;lookPanel.appendChild(panel);
+ const style=document.createElement('style');style.textContent=`.water-panel{color:#e9dfce;background:#282722;border:1px solid #514a3b;border-radius:10px;padding:14px!important}.water-eyebrow{font-size:10px;letter-spacing:.18em;color:#cbb287;margin:0 0 12px}.water-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.water-panel button{min-height:42px;border:1px solid #776952;background:#37342d;color:#f1e7d4;border-radius:7px;padding:8px 10px;font:inherit;font-size:12px;cursor:pointer}.water-tools button:last-child{grid-column:1/-1}.water-panel button[aria-pressed=true]{background:#d2b27b;color:#211e19;border-color:#ecd4a8}.water-panel button:focus-visible{outline:2px solid #ffdf9d;outline-offset:3px}.water-hint{font-size:11px;line-height:1.7;color:#ccc0aa;margin:12px 0}.water-actions{display:flex;gap:8px}.water-actions button{flex:1}.water-panel .water-clear{width:100%;margin-top:10px;background:#302c27}.water-panel output{display:block;font-size:10px;color:#b5c5c6;border-top:1px solid #514a3b;padding-top:9px}@media(max-width:700px){.water-panel button{min-height:44px}}`;document.head.appendChild(style);
+ on(tab,'click',()=>selectLookTab(tab));
+ on(panel,'click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.waterTool)setTool(button.dataset.waterTool);
+  if(button.id==='waterPause'){StudioClock.paused=!StudioClock.paused;syncClockUI();}
+  if(button.id==='waterSlow'){StudioClock.scale=StudioClock.scale===.25?1:.25;syncClockUI();}
+  if(button.id==='waterClear'){clear();panel.querySelector('#waterRead').textContent='全部水分已清除';}
+ });
+ function syncClockUI(){const pause=panel.querySelector('#waterPause'),slow=panel.querySelector('#waterSlow');pause.setAttribute('aria-pressed',String(StudioClock.paused));pause.textContent=StudioClock.paused?'继续模拟':'暂停模拟';slow.setAttribute('aria-pressed',String(StudioClock.scale===.25));slow.textContent=StudioClock.scale===.25?'正常速度 1×':'慢动作 0.25×';}
+ on(window,'pointerdown',event=>{
+  if(event.target!==canvas)return;
+  if(event.pointerType==='touch')touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(tool==='none')return;
+  if(event.pointerType==='touch'&&touches.size>1){if(gesture){contacts.set(gesture.id,{x:gesture.event.clientX,y:gesture.event.clientY});stopGesture();}return;}
+  if(event.button!==0||event.altKey||event.shiftKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();event.stopImmediatePropagation();if(StudioClock.paused||!REAL_PARTS.ready)return;
+  const hit=pick(event);gesture={id:event.pointerId,event:{clientX:event.clientX,clientY:event.clientY},hit,refresh:0,moved:true};if(event.isTrusted)canvas.setPointerCapture(event.pointerId);canvas.focus({preventScroll:true});
+ },{capture:true});
+ on(window,'pointermove',event=>{
+  if(event.pointerType==='touch'&&touches.has(event.pointerId))touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(!gesture||gesture.id!==event.pointerId)return;
+  if(event.altKey||event.shiftKey){stopGesture();return;}
+  gesture.event={clientX:event.clientX,clientY:event.clientY};gesture.moved=true;event.preventDefault();event.stopImmediatePropagation();
+ },{capture:true});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])on(window,type,event=>{touches.delete(event.pointerId);if(gesture?.id!==event.pointerId)return;stopGesture();event.preventDefault();event.stopImmediatePropagation();},{capture:true});
+ on(window,'keydown',event=>{
+  if(event.key==='Escape'&&tool!=='none'){setTool('none');event.preventDefault();return;}
+  if(event.target!==canvas||tool==='none'||event.code!=='Space')return;event.preventDefault();event.stopImmediatePropagation();
+  if(event.repeat||StudioClock.paused)return;const rect=canvas.getBoundingClientRect(),point={clientX:rect.left+rect.width*.5,clientY:rect.top+rect.height*.55};gesture={id:-1,event:point,hit:pick(point),refresh:0,moved:true};
+ },{capture:true});
+ on(window,'keyup',event=>{if(event.code==='Space'&&gesture?.id===-1)stopGesture();},{capture:true});
+ on(window,'blur',()=>{stopGesture();touches.clear();});on(document,'visibilitychange',()=>{if(document.hidden){stopGesture();touches.clear();}});
+ on(window,'woman-ready',collect);on(window,'wardrobe-ready',collect);REAL_PARTS.prepare.push(collect);
+ function applyTool(dt){
+  if(!gesture)return;gesture.refresh-=dt;if(gesture.refresh<=0){gesture.hit=pick(gesture.event);gesture.refresh=mobile?.12:.06;}
+  const hit=gesture.hit;if(!hit)return;
+  if(tool==='pour'||tool==='mist'){emission+=dt*(tool==='mist'?(mobile?70:140):(mobile?110:230));while(emission>=1){emit(hit,tool==='mist');emission--;}}
+  else if(tool==='dry'||tool==='wipe'){
+   const strength=dt*(tool==='dry'?.6:2.3),radius=tool==='dry'?.43:.24;
+   if(hit.record){wetPatch(hit.record,hit.face,hit.bary,-strength,radius);
+    for(let i=drops.length-1;i>=0;i--){const d=drops[i];if(d.record===hit.record&&d.key===hit.record.style+'|'+hit.record.id&&anchor(d.record,d.face,d.bary).point.distanceTo(hit.point)<radius)drops.splice(i,1);}
+   }else floorWater(hit.point,-strength,tool==='dry'?.65:.40);
+  }
+ }
+ function update(dt){
+  if(disposed)return;syncStyles();dt=StudioClock.paused?0:Math.min(.05,Math.max(0,dt));simulationTime+=dt;statusTime+=dt;
+  if(dt>0){applyTool(dt);updateAir(dt);advanceDrops(dt);fieldTime+=dt;if(fieldTime>=(mobile?.1:.05)){diffuseWet(fieldTime);updateField(fieldTime);fieldTime=0;}}
+  else advanceDrops(0);
+  const lighting=Environment.getState().lighting;waterLight.value.set(lighting==='moon'?0xa9c4df:lighting==='soft'?0xd8d9d2:0xecd1a4);
+  if(statusTime>.4){statusTime=0;panel.querySelector('#waterRead').textContent='空中 '+airMesh.count+' / '+MAX_AIR+' · 表面 '+dropMesh.count+' / '+MAX_DROPS+' · 积水 '+activeCells.size;syncClockUI();}
+ }
+ function clear(){
+  stopGesture();air.fill(0);airTargets.fill(null);drops.length=pendingDrops.length=0;stored.clear();field.fill(0);velocity.fill(0);ripple.fill(0);pixels.fill(0);activeCells.clear();fieldTexture.needsUpdate=true;airMesh.count=dropMesh.count=0;
+  for(const r of records.values()){r.wet.fill(0);r.active.clear();r.geometry.attributes.waterWet.needsUpdate=true;}
+ }
+ function inheritSurface(source,piece){
+  const sourceRecord=records.get(source);if(!sourceRecord)return;
+  piece.userData.waterDetached='detached:'+sourceRecord.style;const r=bind(piece,sourceRecord.id+':detached',true);r.sourceOwner=textileOwners.get(source);r.wet.set(sourceRecord.wet);r.active=new Set(sourceRecord.active);r.geometry.attributes.waterWet.needsUpdate=true;
+  for(const d of drops)if(d.record===sourceRecord&&d.key===sourceRecord.style+'|'+sourceRecord.id){d.record=r;d.key=r.style+'|'+r.id;}
+ }
+ function exportState(){
+  const fields=new Map(stored);for(const r of records.values())fields.set(r.style+'|'+r.id,r.wet.slice());
+  return {version:1,resolution:N,rng:rng>>>0,time:simulationTime,fieldTime,cursor,tool,fields:[...fields].map(([key,wet])=>({key,wet:wet.slice()})),
+   air:air.slice(),airTargets:airTargets.map(target=>target?{key:target.key,face:target.face,bary:target.bary?.slice(),floor:!!target.floor,point:target.point.slice(),time:target.time,amount:target.amount,mist:!!target.mist}:null),
+   drops:[...drops,...pendingDrops].map(d=>({key:d.key,face:d.face,bary:new Float32Array(d.bary),volume:d.volume,speed:d.speed,age:d.age})),puddle:{amount:field.slice(),velocity:velocity.slice(),ripple:ripple.slice()}};
+ }
+ function importState(state){
+  if(state.version!==1||state.resolution!==N||!(state.air instanceof Float32Array)||state.air.length%10||state.air.length>12000)throw new Error('Water archive version or particle buffer mismatch');
+  if(!state.puddle||['amount','velocity','ripple'].some(k=>!(state.puddle[k] instanceof Float32Array)||state.puddle[k].length!==N*N))throw new Error('Water archive field mismatch');
+  for(const entry of state.fields){if(!(entry.wet instanceof Float32Array)||entry.wet.length%2)throw new Error('Water archive surface mismatch');const r=[...records.values()].find(r=>entry.key===r.style+'|'+r.id);if(r&&entry.wet.length!==r.wet.length)throw new Error('Water archive geometry mismatch: '+r.id);}
+  clear();rng=state.rng>>>0;simulationTime=state.time;fieldTime=state.fieldTime||0;cursor=state.cursor%MAX_AIR;
+  for(const entry of state.fields)stored.set(entry.key,entry.wet.slice());
+  for(const r of records.values()){const wet=stored.get(r.style+'|'+r.id);if(!wet)continue;if(wet.length!==r.wet.length)throw new Error('Water archive geometry mismatch: '+r.id);r.wet.set(wet);for(let i=0;i<wet.length;i+=2)if(wet[i]+wet[i+1]>.0001)r.active.add(i/2);r.geometry.attributes.waterWet.needsUpdate=true;}
+  air.set(state.air.subarray(0,air.length));const byKey=new Map([...records.values()].map(r=>[r.style+'|'+r.id,r]));
+  for(let i=0;i<Math.min(MAX_AIR,state.airTargets.length);i++){const t=state.airTargets[i];if(t)airTargets[i]={...t,bary:t.bary?.slice(),point:t.point.slice(),record:byKey.get(t.key)};}
+  for(const d of state.drops.slice(0,MAX_DROPS)){const record=byKey.get(d.key)||[...records.values()].find(r=>d.key.endsWith('|'+r.id));if(record&&d.face>=0&&d.face<record.faces.length/3)drops.push({...d,bary:Array.from(d.bary),record});else pendingDrops.push({...d,bary:Array.from(d.bary)});}
+  field.set(state.puddle.amount);velocity.set(state.puddle.velocity);ripple.set(state.puddle.ripple);
+  for(let i=0;i<field.length;i++){if(field[i]+Math.abs(velocity[i])+Math.abs(ripple[i])>.0001)activeCells.add(i);pixels[i*4]=Math.min(255,field[i]*210);pixels[i*4+1]=clamp(Math.round(128+ripple[i]*110),0,255);pixels[i*4+3]=255;}fieldTexture.needsUpdate=true;
+  setTool(state.tool||'none');updateAir(0);advanceDrops(0);syncClockUI();
+ }
+ function dispose(){
+  if(disposed)return;setTool('none');disposed=true;
+  for(const [target,type,fn,options] of listeners)target.removeEventListener(type,fn,options);const prepare=REAL_PARTS.prepare.indexOf(collect);if(prepare>=0)REAL_PARTS.prepare.splice(prepare,1);
+  for(const r of records.values()){
+   r.geometry.removeEventListener('dispose',r.onDispose);r.geometry.deleteAttribute('waterWet');if(r.proxy){r.proxy.geometry.dispose();r.proxy.material.dispose();}
+   const m=r.mesh.material,o=r.materialOriginal;if(o){m.onBeforeCompile=o.compile;m.customProgramCacheKey=o.key;if(o.vertex!==undefined)m.vertexShader=o.vertex;if(o.fragment!==undefined)m.fragmentShader=o.fragment;delete m.uniforms?.waterLight;delete m.userData.waterInstalled;m.needsUpdate=true;}
+  }
+  records.clear();stored.clear();group.removeFromParent();puddle.geometry.dispose();puddleMaterial.dispose();fieldTexture.dispose();beadGeometry.dispose();beadMaterial.dispose();airMesh.dispose();dropMesh.dispose();tab.remove();panel.remove();style.remove();
+ }
+ on(window,'pagehide',event=>{if(!event.persisted)dispose();});
+ return {update,exportState,importState,clear,dispose,inheritSurface,setTool,isActive:()=>tool!=='none',group,collect,getStats:()=>({air:airMesh.count,drops:drops.length,wetVertices:[...records.values()].reduce((sum,r)=>sum+r.active.size,0),puddleCells:activeCells.size,capacity:{air:MAX_AIR,drops:MAX_DROPS}})};
+})();
+window.WaterEffects=WaterEffects;

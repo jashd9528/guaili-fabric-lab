@@ -1,0 +1,101 @@
+{
+  "materials": [
+    {
+      "name": "skin",
+      "color": [
+        0.94206,
+        0.5212,
+        0.34816,
+        1.0
+      ],
+      "roughness": 0.52,
+      "alpha": "OPAQUE",
+      "colorMap": "skin-color.png",
+      "normalMap": "skin-normal.png"
+    },
+    {
+      "name": "eyebrow",
+      "color": [
+        0.07952,
+        0.0421,
+        0.02361,
+        1.0
+      ],
+      "roughness": 0.6,
+      "alpha": "MASK",
+      "colorMap": "eyebrow-color.png"
+    },
+    {
+      "name": "eyelash",
+      "color": [
+        0.02111,
+        0.01363,
+        0.00942,
+        1.0
+      ],
+      "roughness": 0.6,
+      "alpha": "MASK",
+      "colorMap": "eyelash-color.png"
+    },
+    {
+      "name": "eye",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.25,
+      "alpha": "OPAQUE",
+      "colorMap": "eye-color.png"
+    },
+    {
+      "name": "iris",
+      "color": [
+        0.15217,
+        0.06317,
+        0.0216,
+        1.0
+      ],
+      "roughness": 0.3,
+      "alpha": "OPAQUE",
+      "colorMap": "iris-color.png"
+    },
+    {
+      "name": "cornea",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        0.08
+      ],
+      "roughness": 0.03,
+      "alpha": "BLEND"
+    },
+    {
+      "name": "teeth",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.25,
+      "alpha": "OPAQUE",
+      "colorMap": "teeth-color.png"
+    },
+    {
+      "name": "tongue",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.35,
+      "alpha": "OPAQUE",
+      "colorMap": "tongue-color.png"
+    }
+  ],
+  "sourceSha256": "b5b450af89f6fbf8debf387eda8da40cd0a8c3253a2d59871c730ce7e7f46469"
+}

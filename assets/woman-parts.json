@@ -1,0 +1,51 @@
+{
+  "source": "https://grab3d.com/models/characters/woman-base-character/",
+  "license": "CC0-1.0",
+  "sourceSha256": "64879d3619c4058aa9979c9769853aa88ded878023b0af1ecabc4bf586b2e0af",
+  "parts": {
+    "upper": {
+      "position": {
+        "offset": 0,
+        "length": 367056
+      },
+      "normal": {
+        "offset": 1468224,
+        "length": 367056
+      },
+      "surfaceMask": {
+        "offset": 2936448,
+        "length": 367056
+      },
+      "uv": {
+        "offset": 4404672,
+        "length": 244704
+      },
+      "index": {
+        "offset": 5383488,
+        "length": 676413
+      }
+    },
+    "feet": {
+      "position": {
+        "offset": 8089140,
+        "length": 41892
+      },
+      "normal": {
+        "offset": 8256708,
+        "length": 41892
+      },
+      "surfaceMask": {
+        "offset": 8424276,
+        "length": 41892
+      },
+      "uv": {
+        "offset": 8591844,
+        "length": 27928
+      },
+      "index": {
+        "offset": 8703556,
+        "length": 77322
+      }
+    }
+  }
+}

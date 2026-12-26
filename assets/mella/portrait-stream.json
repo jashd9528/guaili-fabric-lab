@@ -1,0 +1,1302 @@
+{
+  "version": 2,
+  "character": "Mella Hirusina",
+  "sourceArchives": {
+    "IM00042071-01_Genesis8FemaleStarterEssentials.zip": "894a39be272f7274d6095a22f08a72cdd838198f5c79053c22e58313e4c9d408",
+    "nc - mella hirusina for genesis 8 female.zip": "bcaa1327fd9b345a22acae655fdf4824f9687856db4d2569f112810e7071f18b"
+  },
+  "sourceVertexCount": 16556,
+  "fullBody": true,
+  "mellaWeights": {
+    "Head": 1,
+    "Body": 1
+  },
+  "parts": {
+    "upper": {
+      "material": "skin",
+      "position": {
+        "offset": 0,
+        "length": 247203
+      },
+      "normal": {
+        "offset": 988812,
+        "length": 247203
+      },
+      "uv": {
+        "offset": 1977624,
+        "length": 164802
+      },
+      "index": {
+        "offset": 2636832,
+        "length": 326928
+      },
+      "morphs": {}
+    },
+    "boot-shoes": {
+      "material": "boots",
+      "position": {
+        "offset": 3944544,
+        "length": 9750
+      },
+      "normal": {
+        "offset": 3983544,
+        "length": 9750
+      },
+      "uv": {
+        "offset": 4022544,
+        "length": 6500
+      },
+      "index": {
+        "offset": 4048544,
+        "length": 18432
+      },
+      "morphs": {}
+    },
+    "boots": {
+      "material": "boots",
+      "position": {
+        "offset": 4122272,
+        "length": 17550
+      },
+      "normal": {
+        "offset": 4192472,
+        "length": 17550
+      },
+      "uv": {
+        "offset": 4262672,
+        "length": 11700
+      },
+      "index": {
+        "offset": 4309472,
+        "length": 33792
+      },
+      "morphs": {}
+    },
+    "earrings": {
+      "material": "silver",
+      "position": {
+        "offset": 4444640,
+        "length": 4026
+      },
+      "normal": {
+        "offset": 4460744,
+        "length": 4026
+      },
+      "uv": {
+        "offset": 4476848,
+        "length": 2684
+      },
+      "index": {
+        "offset": 4487584,
+        "length": 5280
+      },
+      "morphs": {}
+    },
+    "hairpin": {
+      "material": "silver",
+      "position": {
+        "offset": 4508704,
+        "length": 6954
+      },
+      "normal": {
+        "offset": 4536520,
+        "length": 6954
+      },
+      "uv": {
+        "offset": 4564336,
+        "length": 4636
+      },
+      "index": {
+        "offset": 4582880,
+        "length": 9120
+      },
+      "morphs": {}
+    },
+    "updo": {
+      "material": "hair",
+      "position": {
+        "offset": 4619360,
+        "length": 42960
+      },
+      "normal": {
+        "offset": 4791200,
+        "length": 42960
+      },
+      "uv": {
+        "offset": 4963040,
+        "length": 28640
+      },
+      "index": {
+        "offset": 5077600,
+        "length": 42120
+      },
+      "morphs": {}
+    },
+    "feet": {
+      "material": "skin",
+      "position": {
+        "offset": 5246080,
+        "length": 38352
+      },
+      "normal": {
+        "offset": 5399488,
+        "length": 38352
+      },
+      "uv": {
+        "offset": 5552896,
+        "length": 25568
+      },
+      "index": {
+        "offset": 5655168,
+        "length": 52704
+      },
+      "morphs": {}
+    },
+    "eye": {
+      "material": "eye",
+      "position": {
+        "offset": 5865984,
+        "length": 4950
+      },
+      "normal": {
+        "offset": 5885784,
+        "length": 4950
+      },
+      "uv": {
+        "offset": 5905584,
+        "length": 3300
+      },
+      "index": {
+        "offset": 5918784,
+        "length": 5952
+      },
+      "morphs": {}
+    },
+    "iris": {
+      "material": "iris",
+      "position": {
+        "offset": 5942592,
+        "length": 1698
+      },
+      "normal": {
+        "offset": 5949384,
+        "length": 1698
+      },
+      "uv": {
+        "offset": 5956176,
+        "length": 1132
+      },
+      "index": {
+        "offset": 5960704,
+        "length": 2304
+      },
+      "morphs": {}
+    },
+    "pupil": {
+      "material": "pupil",
+      "position": {
+        "offset": 5969920,
+        "length": 1155
+      },
+      "normal": {
+        "offset": 5974540,
+        "length": 1155
+      },
+      "uv": {
+        "offset": 5979160,
+        "length": 770
+      },
+      "index": {
+        "offset": 5982240,
+        "length": 1536
+      },
+      "morphs": {}
+    },
+    "cornea": {
+      "material": "cornea",
+      "position": {
+        "offset": 5988384,
+        "length": 1359
+      },
+      "normal": {
+        "offset": 5993820,
+        "length": 1359
+      },
+      "uv": {
+        "offset": 5999256,
+        "length": 906
+      },
+      "index": {
+        "offset": 6002880,
+        "length": 1536
+      },
+      "morphs": {}
+    },
+    "moisture": {
+      "material": "cornea",
+      "position": {
+        "offset": 6009024,
+        "length": 4572
+      },
+      "normal": {
+        "offset": 6027312,
+        "length": 4572
+      },
+      "uv": {
+        "offset": 6045600,
+        "length": 3048
+      },
+      "index": {
+        "offset": 6057792,
+        "length": 5184
+      },
+      "morphs": {}
+    },
+    "teeth": {
+      "material": "teeth",
+      "position": {
+        "offset": 6078528,
+        "length": 20349
+      },
+      "normal": {
+        "offset": 6159924,
+        "length": 20349
+      },
+      "uv": {
+        "offset": 6241320,
+        "length": 13566
+      },
+      "index": {
+        "offset": 6295584,
+        "length": 25920
+      },
+      "morphs": {}
+    },
+    "mouth": {
+      "material": "teeth",
+      "position": {
+        "offset": 6399264,
+        "length": 18198
+      },
+      "normal": {
+        "offset": 6472056,
+        "length": 18198
+      },
+      "uv": {
+        "offset": 6544848,
+        "length": 12132
+      },
+      "index": {
+        "offset": 6593376,
+        "length": 23472
+      },
+      "morphs": {}
+    },
+    "bodice": {
+      "material": "bodice",
+      "position": {
+        "offset": 6687264,
+        "length": 40809
+      },
+      "normal": {
+        "offset": 6850500,
+        "length": 40809
+      },
+      "uv": {
+        "offset": 7013736,
+        "length": 27206
+      },
+      "index": {
+        "offset": 7122560,
+        "length": 51552
+      },
+      "morphs": {}
+    },
+    "sleeves": {
+      "material": "sheer",
+      "position": {
+        "offset": 7328768,
+        "length": 19263
+      },
+      "normal": {
+        "offset": 7405820,
+        "length": 19263
+      },
+      "uv": {
+        "offset": 7482872,
+        "length": 12842
+      },
+      "index": {
+        "offset": 7534240,
+        "length": 25488
+      },
+      "morphs": {}
+    },
+    "scalp": {
+      "material": "scalp",
+      "position": {
+        "offset": 7636192,
+        "length": 7158
+      },
+      "normal": {
+        "offset": 7664824,
+        "length": 7158
+      },
+      "uv": {
+        "offset": 7693456,
+        "length": 4772
+      },
+      "index": {
+        "offset": 7712544,
+        "length": 8880
+      },
+      "morphs": {}
+    },
+    "straps": {
+      "material": "silver",
+      "position": {
+        "offset": 7748064,
+        "length": 2322
+      },
+      "normal": {
+        "offset": 7757352,
+        "length": 2322
+      },
+      "uv": {
+        "offset": 7766640,
+        "length": 1548
+      },
+      "index": {
+        "offset": 7772832,
+        "length": 3072
+      },
+      "morphs": {}
+    },
+    "eyelash": {
+      "material": "eyelash",
+      "position": {
+        "offset": 7785120,
+        "length": 5952
+      },
+      "normal": {
+        "offset": 7808928,
+        "length": 5952
+      },
+      "uv": {
+        "offset": 7832736,
+        "length": 3968
+      },
+      "index": {
+        "offset": 7848608,
+        "length": 6477
+      },
+      "morphs": {}
+    },
+    "eyebrow": {
+      "material": "eyebrow",
+      "position": {
+        "offset": 7874516,
+        "length": 158400
+      },
+      "normal": {
+        "offset": 8508116,
+        "length": 158400
+      },
+      "uv": {
+        "offset": 9141716,
+        "length": 105600
+      },
+      "index": {
+        "offset": 9564116,
+        "length": 142560
+      },
+      "morphs": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "skin",
+      "colorMap": "skin-color.jpg",
+      "normalMap": "skin-normal.png",
+      "roughness": 0.52
+    },
+    {
+      "name": "eye",
+      "colorMap": "eye-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "iris",
+      "colorMap": "iris-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "teeth",
+      "colorMap": "teeth-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "eyelash",
+      "colorMap": "eyelash-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "eyebrow",
+      "colorMap": "eyebrow-color.png",
+      "roughness": 0.45
+    }
+  ],
+  "assetVersion": "bef46759cbd6d759",
+  "baseFile": "portrait-base-bef46759cbd6d759.bin",
+  "faceFile": "portrait-face-bef46759cbd6d759.bin",
+  "baseBytes": 10134356,
+  "faceBytes": 29685504,
+  "faceParts": {
+    "upper": {
+      "jaw_min": {
+        "position": {
+          "offset": 0,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 988812,
+          "length": 247203
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 1977624,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 2966436,
+          "length": 247203
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 3955248,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 4944060,
+          "length": 247203
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 5932872,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 6921684,
+          "length": 247203
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 7910496,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 8899308,
+          "length": 247203
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 9888120,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 10876932,
+          "length": 247203
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 11865744,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 12854556,
+          "length": 247203
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 13843368,
+          "length": 247203
+        },
+        "normal": {
+          "offset": 14832180,
+          "length": 247203
+        }
+      }
+    },
+    "boot-shoes": {},
+    "boots": {},
+    "earrings": {},
+    "hairpin": {},
+    "updo": {},
+    "feet": {},
+    "eye": {
+      "jaw_min": {
+        "position": {
+          "offset": 15820992,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 15840792,
+          "length": 4950
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 15860592,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 15880392,
+          "length": 4950
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 15900192,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 15919992,
+          "length": 4950
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 15939792,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 15959592,
+          "length": 4950
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 15979392,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 15999192,
+          "length": 4950
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 16018992,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 16038792,
+          "length": 4950
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 16058592,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 16078392,
+          "length": 4950
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 16098192,
+          "length": 4950
+        },
+        "normal": {
+          "offset": 16117992,
+          "length": 4950
+        }
+      }
+    },
+    "iris": {
+      "jaw_min": {
+        "position": {
+          "offset": 16137792,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16144584,
+          "length": 1698
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 16151376,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16158168,
+          "length": 1698
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 16164960,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16171752,
+          "length": 1698
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 16178544,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16185336,
+          "length": 1698
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 16192128,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16198920,
+          "length": 1698
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 16205712,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16212504,
+          "length": 1698
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 16219296,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16226088,
+          "length": 1698
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 16232880,
+          "length": 1698
+        },
+        "normal": {
+          "offset": 16239672,
+          "length": 1698
+        }
+      }
+    },
+    "pupil": {
+      "jaw_min": {
+        "position": {
+          "offset": 16246464,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16251084,
+          "length": 1155
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 16255704,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16260324,
+          "length": 1155
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 16264944,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16269564,
+          "length": 1155
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 16274184,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16278804,
+          "length": 1155
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 16283424,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16288044,
+          "length": 1155
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 16292664,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16297284,
+          "length": 1155
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 16301904,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16306524,
+          "length": 1155
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 16311144,
+          "length": 1155
+        },
+        "normal": {
+          "offset": 16315764,
+          "length": 1155
+        }
+      }
+    },
+    "cornea": {
+      "jaw_min": {
+        "position": {
+          "offset": 16320384,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16325820,
+          "length": 1359
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 16331256,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16336692,
+          "length": 1359
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 16342128,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16347564,
+          "length": 1359
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 16353000,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16358436,
+          "length": 1359
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 16363872,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16369308,
+          "length": 1359
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 16374744,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16380180,
+          "length": 1359
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 16385616,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16391052,
+          "length": 1359
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 16396488,
+          "length": 1359
+        },
+        "normal": {
+          "offset": 16401924,
+          "length": 1359
+        }
+      }
+    },
+    "moisture": {
+      "jaw_min": {
+        "position": {
+          "offset": 16407360,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16425648,
+          "length": 4572
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 16443936,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16462224,
+          "length": 4572
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 16480512,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16498800,
+          "length": 4572
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 16517088,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16535376,
+          "length": 4572
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 16553664,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16571952,
+          "length": 4572
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 16590240,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16608528,
+          "length": 4572
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 16626816,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16645104,
+          "length": 4572
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 16663392,
+          "length": 4572
+        },
+        "normal": {
+          "offset": 16681680,
+          "length": 4572
+        }
+      }
+    },
+    "teeth": {
+      "jaw_min": {
+        "position": {
+          "offset": 16699968,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 16781364,
+          "length": 20349
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 16862760,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 16944156,
+          "length": 20349
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 17025552,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17106948,
+          "length": 20349
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 17188344,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17269740,
+          "length": 20349
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 17351136,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17432532,
+          "length": 20349
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 17513928,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17595324,
+          "length": 20349
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 17676720,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17758116,
+          "length": 20349
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 17839512,
+          "length": 20349
+        },
+        "normal": {
+          "offset": 17920908,
+          "length": 20349
+        }
+      }
+    },
+    "mouth": {
+      "jaw_min": {
+        "position": {
+          "offset": 18002304,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18075096,
+          "length": 18198
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 18147888,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18220680,
+          "length": 18198
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 18293472,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18366264,
+          "length": 18198
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 18439056,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18511848,
+          "length": 18198
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 18584640,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18657432,
+          "length": 18198
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 18730224,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18803016,
+          "length": 18198
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 18875808,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 18948600,
+          "length": 18198
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 19021392,
+          "length": 18198
+        },
+        "normal": {
+          "offset": 19094184,
+          "length": 18198
+        }
+      }
+    },
+    "bodice": {},
+    "sleeves": {},
+    "scalp": {},
+    "straps": {},
+    "eyelash": {
+      "jaw_min": {
+        "position": {
+          "offset": 19166976,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19190784,
+          "length": 5952
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 19214592,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19238400,
+          "length": 5952
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 19262208,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19286016,
+          "length": 5952
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 19309824,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19333632,
+          "length": 5952
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 19357440,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19381248,
+          "length": 5952
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 19405056,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19428864,
+          "length": 5952
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 19452672,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19476480,
+          "length": 5952
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 19500288,
+          "length": 5952
+        },
+        "normal": {
+          "offset": 19524096,
+          "length": 5952
+        }
+      }
+    },
+    "eyebrow": {
+      "jaw_min": {
+        "position": {
+          "offset": 19547904,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 20181504,
+          "length": 158400
+        }
+      },
+      "jaw_max": {
+        "position": {
+          "offset": 20815104,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 21448704,
+          "length": 158400
+        }
+      },
+      "eyes_min": {
+        "position": {
+          "offset": 22082304,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 22715904,
+          "length": 158400
+        }
+      },
+      "eyes_max": {
+        "position": {
+          "offset": 23349504,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 23983104,
+          "length": 158400
+        }
+      },
+      "nose_min": {
+        "position": {
+          "offset": 24616704,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 25250304,
+          "length": 158400
+        }
+      },
+      "nose_max": {
+        "position": {
+          "offset": 25883904,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 26517504,
+          "length": 158400
+        }
+      },
+      "lips_min": {
+        "position": {
+          "offset": 27151104,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 27784704,
+          "length": 158400
+        }
+      },
+      "lips_max": {
+        "position": {
+          "offset": 28418304,
+          "length": 158400
+        },
+        "normal": {
+          "offset": 29051904,
+          "length": 158400
+        }
+      }
+    }
+  },
+  "baseSha256": "e795f3281b56927727a25a06ab8aa777bd4af85bbd8f01699890fed6dbbcc77d",
+  "faceSha256": "9c322125f2a0452319b114a38789d3dffcca27f2483f034f154a42c3267bb62a",
+  "faceFiles": [
+    {
+      "file": "../runtime/mella-face.1775debfe1ec19ec.bin",
+      "bytes": 16777216,
+      "sha256": "1775debfe1ec19ecdb59439ab32003ed15ab9b8ea31507d7ac31e3629437ef06",
+      "offset": 0
+    },
+    {
+      "file": "../runtime/mella-face.6f303157cdb4e691.bin",
+      "bytes": 12908288,
+      "sha256": "6f303157cdb4e69123aa3f0bd779046232b1d548e63eef9c3afbf9f8d96f2572",
+      "offset": 16777216
+    }
+  ]
+}

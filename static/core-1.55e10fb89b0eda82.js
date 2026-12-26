@@ -1,0 +1,12 @@
+const textileRequests=[];
+function createTextiles(renderer){
+ const files={"wool": {"file": "textile-wool.e32fe6c5a7db3436.png", "width": 512, "height": 512, "wrapS": 1000, "wrapT": 1000, "minFilter": 1008, "magFilter": 1006, "anisotropy": 8, "colorSpace": "", "flipY": true, "pixelsSha256": "b73765337bcd81df536d70d90b39b7249c7346bcbdde80f00892347de6eb3f71"}, "fishnet": {"file": "textile-fishnet.9ba99c0394e8832b.png", "width": 256, "height": 256, "wrapS": 1000, "wrapT": 1000, "minFilter": 1008, "magFilter": 1006, "anisotropy": 8, "colorSpace": "", "flipY": true, "pixelsSha256": "2aa7e809e098d8161676e7eecd104af817bbfea08d7c3f947072bb1c06fecb2a"}, "lace": {"file": "textile-lace.960a9d0e8012a6e3.png", "width": 512, "height": 512, "wrapS": 1000, "wrapT": 1000, "minFilter": 1008, "magFilter": 1006, "anisotropy": 8, "colorSpace": "", "flipY": true, "pixelsSha256": "6cc05a2322cbd8ca7e211c276305b4ddcd450cb7c98970b4e27b4f4c9eb79b6b"}, "tartan-blue": {"file": "textile-tartan-blue.c4b28c78ed3c7a10.png", "width": 256, "height": 256, "wrapS": 1000, "wrapT": 1000, "minFilter": 1008, "magFilter": 1006, "anisotropy": 8, "colorSpace": "", "flipY": true, "pixelsSha256": "691524674210e19ce8fc69406cbbab005b278cde765a1f1fb3679970e4d41b15"}, "tartan-red": {"file": "textile-tartan-red.96265492b3fbc255.png", "width": 256, "height": 256, "wrapS": 1000, "wrapT": 1000, "minFilter": 1008, "magFilter": 1006, "anisotropy": 8, "colorSpace": "", "flipY": true, "pixelsSha256": "b415188b3fb823bdb85e1a334606404e2051a5ad27b789a8c4060910f60c692d"}};
+ function texture(name){
+  const data=files[name],map=new THREE.Texture();
+  for(const key of ['wrapS','wrapT','minFilter','magFilter','colorSpace','flipY'])map[key]=data[key];
+  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  textileRequests.push(()=>new THREE.ImageLoader().loadAsync('./assets/runtime/'+data.file).then(image=>{map.image=image;map.needsUpdate=true;}));
+  return map;
+ }
+ return {brushedWool:texture('wool'),stockings:[{name:'墨黑',ivory:0},{name:'珍珠白',ivory:1},{name:'黑色细网格',ivory:0,map:texture('fishnet'),repeat:[38,52]},{name:'白色蕾丝提花',ivory:1,map:texture('lace'),repeat:[5,10]}],skirts:[{name:'墨黑双线百褶短裙',short:'墨黑双线'},{name:'灰蓝格纹百褶短裙',short:'灰蓝格纹',map:texture('tartan-blue')},{name:'红黑格纹百褶短裙',short:'红黑格纹',map:texture('tartan-red')},{name:'白色短裙',short:'白色短裙'}]};
+}

@@ -1,0 +1,6 @@
+Hair_long01 and Hair_ponytail01: MakeHuman system assets, CC0-1.0.
+Author: makehuman_system.
+Original asset catalog: https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+GLB export source: https://github.com/kblood/CharacterCreator/tree/master/output
+License notes: https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md
+The local build extracts static geometry, UVs and embedded alpha textures; it omits the skeleton and morph targets.

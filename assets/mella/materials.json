@@ -1,0 +1,35 @@
+{
+  "materials": [
+    {
+      "name": "skin",
+      "colorMap": "skin-color.jpg",
+      "normalMap": "skin-normal.png",
+      "roughness": 0.52
+    },
+    {
+      "name": "eye",
+      "colorMap": "eye-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "iris",
+      "colorMap": "iris-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "teeth",
+      "colorMap": "teeth-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "eyelash",
+      "colorMap": "eyelash-color.png",
+      "roughness": 0.45
+    },
+    {
+      "name": "eyebrow",
+      "colorMap": "eyebrow-color.png",
+      "roughness": 0.45
+    }
+  ]
+}

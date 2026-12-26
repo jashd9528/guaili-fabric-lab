@@ -1,0 +1,14 @@
+{
+  "character": "tripo-07",
+  "assetVersion": "b2733498b804ef4d",
+  "sourceTriangles": 313168,
+  "partitionTriangles": {
+    "head": 80436,
+    "hair": 149818,
+    "dress": 68848,
+    "shoes": 14066
+  },
+  "baseBytes": 24273208,
+  "faceBytes": 12142272,
+  "sourceSha256": "adb180eb59e8e8f62bc85003f3d787e50d7b034f27061808fc0b53b50bcecca2"
+}

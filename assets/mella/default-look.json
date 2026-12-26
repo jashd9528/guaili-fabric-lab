@@ -1,0 +1,195 @@
+{
+  "sourceSha256": "a5208b794eab61772eb7d34fab9ed253c0c275a0f1652ce7cdd8d2e50c83207e",
+  "materials": {
+    "skin": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.5199999809265137,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "skin-color.jpg"
+    },
+    "boots": {
+      "color": [
+        0.024000000208616257,
+        0.02199999988079071,
+        0.02800000086426735
+      ],
+      "roughness": 0.30000001192092896,
+      "metalness": 0.029999999329447746,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0
+    },
+    "silver": {
+      "color": [
+        0.7799999713897705,
+        0.8199999928474426,
+        0.8700000047683716
+      ],
+      "roughness": 0.20000000298023224,
+      "metalness": 0.800000011920929,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0
+    },
+    "hair": {
+      "color": [
+        0.04500000178813934,
+        0.029999999329447746,
+        0.02500000037252903
+      ],
+      "roughness": 0.36000001430511475,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "alphaMap": "hair-color.png"
+    },
+    "eye": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.44999998807907104,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "eye-color.png"
+    },
+    "iris": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.44999998807907104,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "iris-color.png"
+    },
+    "pupil": {
+      "color": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0
+    },
+    "cornea": {
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.029999999329447746,
+      "metalness": 0.0,
+      "ior": 1.3799999952316284,
+      "transmission": 0.0,
+      "opacity": 0.07999999821186066
+    },
+    "teeth": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.44999998807907104,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "teeth-color.png"
+    },
+    "bodice": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.41999998688697815,
+      "metalness": 0.20000000298023224,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "embroidery-color.png"
+    },
+    "sheer": {
+      "color": [
+        0.8299999833106995,
+        0.8100000023841858,
+        0.8299999833106995
+      ],
+      "roughness": 0.699999988079071,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0
+    },
+    "scalp": {
+      "color": [
+        0.04500000178813934,
+        0.029999999329447746,
+        0.02500000037252903
+      ],
+      "roughness": 0.4000000059604645,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0
+    },
+    "eyelash": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.44999998807907104,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "eyelash-color.png",
+      "alphaMap": "eyelash-color.png"
+    },
+    "eyebrow": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.44999998807907104,
+      "metalness": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "opacity": 1.0,
+      "colorMap": "eyebrow-color.png",
+      "alphaMap": "source-eyebrow-alpha.png"
+    }
+  },
+  "defaults": {
+    "hair": "bun",
+    "hairColor": [
+      0.04500000178813934,
+      0.029999999329447746,
+      0.02500000037252903
+    ],
+    "jaw": 0,
+    "eyes": 0,
+    "nose": 0,
+    "lips": 0
+  }
+}

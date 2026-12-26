@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "file": "hair-ponytail01.bed53d1706fd9f89.bin",
+  "bytes": 189088,
+  "sha256": "bed53d1706fd9f89ae526bff1a601fcfcd18882fa00cdc9482413d1b3019aefa",
+  "fields": {
+    "position": {
+      "offset": 0,
+      "length": 11706
+    },
+    "normal": {
+      "offset": 46824,
+      "length": 11706
+    },
+    "uv": {
+      "offset": 93648,
+      "length": 7804
+    },
+    "index": {
+      "offset": 124864,
+      "length": 16056
+    }
+  }
+}
